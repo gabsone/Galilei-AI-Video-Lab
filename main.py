@@ -197,33 +197,37 @@ def main() -> int:
             if not running:
                 break
 
-            ok, frame = cap.read()
-            if not ok or frame is None:
-                continue
-
-            # Effetto specchio naturale + risoluzione minima HD 1280x720 per HUD sempre nitido
-            frame = cv2.flip(frame, 1)
-            if frame.shape[1] < args.width or frame.shape[0] < args.height:
-                frame = cv2.resize(frame, (args.width, args.height), interpolation=cv2.INTER_LINEAR)
-            frame_h, frame_w = frame.shape[:2]
-
+            # Nel Menu Home (0) la webcam NON entra in scena: sfondo pulito + controllo solo Mouse/Tastiera!
             now = time.perf_counter()
             dt = min(0.05, max(0.001, now - prev_time))
             prev_time = now
             fps_smooth = fps_smooth * 0.88 + (1.0 / dt) * 0.12
             timestamp_ms = int((now - start_time) * 1000)
 
-            hands = tracker.detect(frame, timestamp_ms)
-
-            # Aggiorna e disegna Menu Home (0) oppure Modalita attiva (1..10)
             if active_mode == 0:
+                frame = np.zeros((args.height, args.width, 3), dtype=np.uint8)
+                frame_h, frame_w = frame.shape[:2]
+                hands = []
                 chosen = home_menu.update_and_draw(frame, hands, dt)
-                extra_hint = "Punta su una scheda e fai PINCH (o clicca col mouse) per iniziare!"
+                extra_hint = "Clicca col MOUSE su un'attivita (o premi 1-9, A, B, C)  |  [F] Fullscreen  |  [M] Audio  |  [ESC] Esci"
                 if chosen is not None and chosen in modes:
                     switch_mode(chosen)
             else:
+                ok, frame = cap.read()
+                if not ok or frame is None:
+                    continue
+
+                # Effetto specchio naturale + risoluzione minima HD 1280x720 per HUD sempre nitido
+                frame = cv2.flip(frame, 1)
+                if frame.shape[1] < args.width or frame.shape[0] < args.height:
+                    frame = cv2.resize(frame, (args.width, args.height), interpolation=cv2.INTER_LINEAR)
+                frame_h, frame_w = frame.shape[:2]
+
+                # In Conta Presenti (5) e Caccia Oggetti (10) non serve il rilevamento mani -> massima fluidita!
+                hands = [] if active_mode in (5, 10) else tracker.detect(frame, timestamp_ms)
+
                 extra_hint = modes[active_mode].update_and_draw(frame, hands, dt, debug_mode)
-                if debug_mode and active_mode not in (5, 6):
+                if debug_mode and active_mode not in (5, 6, 10):
                     draw_xray_panel(frame, hands)
 
             # HUD globale

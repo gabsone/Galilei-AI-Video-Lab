@@ -180,7 +180,7 @@ class ObjectHuntMode:
             draw_panel(frame, cx - 240, h // 2 - 55, cx + 240, h // 2 + 55, border_color=COLOR_RED, alpha=0.88, thickness=3)
             put_text_centered(frame, "TEMPO SCADUTO!", (cx, h // 2), scale=1.15, color=COLOR_RED, thickness=3)
 
-        return "Porta davanti alla webcam l'oggetto richiesto prima che scada il tempo! (Punta + PINCH su SALTA per cambiare)"
+        return "Porta davanti alla webcam l'oggetto richiesto prima che scada il tempo! (Click su SALTA o SPAZIO per cambiare)"
 
     def close(self) -> None:
         self._detector.close()

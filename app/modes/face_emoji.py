@@ -446,7 +446,7 @@ class FaceEmojiMode:
         elif hit == "photo":
             self._start_photo_countdown()
 
-        return f"Volti: {faces_count}/4  |  Fai il gesto V (Pace) o PINCH su SCATTA FOTO per la foto ricordo Galilei - Di Palo!"
+        return f"Volti: {faces_count}/4  |  Fai il gesto V (Pace) o clicca SCATTA FOTO col mouse per la foto ricordo!"
 
     def close(self) -> None:
         self._landmarker.close()

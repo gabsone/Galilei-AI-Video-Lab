@@ -155,4 +155,4 @@ class AirGraffitiMode:
             self._saved_banner = max(0.0, self._saved_banner - dt)
             put_text_centered(frame, "DISEGNO SALVATO IN foto_orientamento/ !", (w // 2, h - 75), scale=0.72, color=COLOR_GREEN, thickness=2)
 
-        return "INDICE alzato = Disegna Neon (anche in 2!)  |  MANO APERTA = Gomma  |  PINCH in alto = Colore / Pulisci"
+        return "INDICE alzato = Disegna Neon (anche in 2!)  |  MANO APERTA = Gomma  |  MOUSE in alto = Colore / Pulisci / Salva"

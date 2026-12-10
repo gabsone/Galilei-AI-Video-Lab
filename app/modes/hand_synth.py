@@ -690,15 +690,15 @@ class HandSynthMode:
         if self.submode == "studio":
             self._update_and_draw_studio(frame, hands, dt, debug_mode)
             self._draw_sparks(frame, dt)
-            hint = "PINCH nei riquadri: Su/Giu = Volume, Sx/Dx = DEEP <-> HYPER  |  Punta in alto per cambiare strumento"
+            hint = "PINCH nei riquadri: Su/Giu = Volume, Sx/Dx = DEEP <-> HYPER  |  MOUSE in alto = Traccia / Strumento"
         elif self.submode == "piano":
             self._update_and_draw_piano(frame, hands, dt, debug_mode)
             self._draw_sparks(frame, dt)
-            hint = "Colpetto giu o PINCH sui tasti per suonare  |  Punta in alto per cambiare melodia o strumento"
+            hint = "Tocca i 8 tasti colorati con l'INDICE per suonare  |  MOUSE in alto = Melodia / Strumento"
         else:
             self._update_and_draw_drums(frame, hands, dt, debug_mode)
             self._draw_sparks(frame, dt)
-            hint = "AIR DRUMS: colpisci VERSO IL BASSO sui pad con le bacchette!  |  Punta in alto per cambiare strumento"
+            hint = "AIR DRUMS: colpisci i 6 pad con le bacchette!  |  MOUSE in alto = Cambia strumento"
 
         hit_tab = self.dwell.update_and_draw(frame, tab_buttons, hands, dt)
         if hit_tab in self.SUBMODES:

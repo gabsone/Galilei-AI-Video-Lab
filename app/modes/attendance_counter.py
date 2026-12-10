@@ -306,7 +306,7 @@ class AttendanceCounterMode:
             )
             put_text_centered(
                 frame,
-                "Punta su RIPRENDI LIVE a destra per continuare",
+                "Clicca su RIPRENDI LIVE (o premi SPAZIO) per continuare",
                 (cx, h - 68),
                 scale=0.48,
                 color=COLOR_WHITE,
@@ -314,7 +314,7 @@ class AttendanceCounterMode:
                 shadow=False,
             )
 
-        return "Inquadra la classe! Punta l'indice su SCATTA APPELLO o +/- SOGLIA a destra"
+        return "Inquadra la classe! Usa il MOUSE su SCATTA APPELLO o +/- SOGLIA a destra (oppure SPAZIO / + / -)"
 
     def close(self) -> None:
         self._detector.close()

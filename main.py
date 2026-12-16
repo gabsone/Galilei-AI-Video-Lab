@@ -58,24 +58,28 @@ def get_base_dir() -> Path:
     return Path(__file__).resolve().parent
 
 
-def open_camera(camera_idx: int, width: int, height: int) -> cv2.VideoCapture:
+def open_camera(camera_idx: int, width: int, height: int, retries: int = 8) -> cv2.VideoCapture | None:
+    """Apre la webcam con retry automatico (attende eventuale popup permessi macOS)."""
     if sys.platform == "darwin":
         backend = cv2.CAP_AVFOUNDATION
     elif sys.platform == "win32":
         backend = cv2.CAP_DSHOW
     else:
         backend = cv2.CAP_ANY
-    cap = cv2.VideoCapture(camera_idx, backend)
-    if not cap.isOpened():
-        cap = cv2.VideoCapture(camera_idx)
-    if not cap.isOpened():
-        raise RuntimeError(
-            "Impossibile aprire la webcam. Verifica i permessi Fotocamera del sistema operativo."
-        )
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-    cap.set(cv2.CAP_PROP_FPS, 60)
-    return cap
+
+    for attempt in range(retries):
+        cap = cv2.VideoCapture(camera_idx, backend)
+        if not cap.isOpened():
+            cap = cv2.VideoCapture(camera_idx)
+        if cap.isOpened():
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+            cap.set(cv2.CAP_PROP_FPS, 60)
+            return cap
+        cap.release()
+        if attempt < retries - 1:
+            time.sleep(0.5)
+    return None
 
 
 def create_display(is_fullscreen: bool, width: int, height: int) -> pygame.Surface:
@@ -135,7 +139,8 @@ def main() -> int:
             modes[active_mode].on_enter()
         sound.play("switch")
 
-    cap = open_camera(args.camera, args.width, args.height)
+    cap: cv2.VideoCapture | None = None
+    camera_error = False
     screen = create_display(is_fullscreen, args.width, args.height)
 
     prev_time = time.perf_counter()
@@ -213,22 +218,35 @@ def main() -> int:
                 if chosen is not None and chosen in modes:
                     switch_mode(chosen)
             else:
-                ok, frame = cap.read()
-                if not ok or frame is None:
-                    continue
+                # Apertura lazy della webcam: si accende solo quando entri in un gioco!
+                if cap is None:
+                    cap = open_camera(args.camera, args.width, args.height, retries=6)
+                    camera_error = cap is None
 
-                # Effetto specchio naturale + risoluzione minima HD 1280x720 per HUD sempre nitido
-                frame = cv2.flip(frame, 1)
-                if frame.shape[1] < args.width or frame.shape[0] < args.height:
-                    frame = cv2.resize(frame, (args.width, args.height), interpolation=cv2.INTER_LINEAR)
-                frame_h, frame_w = frame.shape[:2]
+                if cap is None or camera_error:
+                    frame = np.zeros((args.height, args.width, 3), dtype=np.uint8)
+                    frame[:] = (20, 14, 14)
+                    frame_h, frame_w = frame.shape[:2]
+                    cv2.putText(frame, "WEBCAM NON AUTORIZZATA O NON DISPONIBILE", (220, 320), cv2.FONT_HERSHEY_DUPLEX, 0.95, (70, 70, 255), 2, cv2.LINE_AA)
+                    cv2.putText(frame, "Su macOS: Impostazioni di Sistema -> Privacy e sicurezza -> Fotocamera -> abilita Terminale", (150, 370), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (240, 245, 255), 1, cv2.LINE_AA)
+                    extra_hint = "Abilita il permesso Fotocamera per Terminale e clicca MENU o RESET"
+                else:
+                    ok, frame = cap.read()
+                    if not ok or frame is None:
+                        continue
 
-                # In Conta Presenti (5) e Caccia Oggetti (10) non serve il rilevamento mani -> massima fluidita!
-                hands = [] if active_mode in (5, 10) else tracker.detect(frame, timestamp_ms)
+                    # Effetto specchio naturale + risoluzione minima HD 1280x720 per HUD sempre nitido
+                    frame = cv2.flip(frame, 1)
+                    if frame.shape[1] < args.width or frame.shape[0] < args.height:
+                        frame = cv2.resize(frame, (args.width, args.height), interpolation=cv2.INTER_LINEAR)
+                    frame_h, frame_w = frame.shape[:2]
 
-                extra_hint = modes[active_mode].update_and_draw(frame, hands, dt, debug_mode)
-                if debug_mode and active_mode not in (5, 6, 10):
-                    draw_xray_panel(frame, hands)
+                    # In Conta Presenti (5) e Caccia Oggetti (10) non serve il rilevamento mani -> massima fluidita!
+                    hands = [] if active_mode in (5, 10) else tracker.detect(frame, timestamp_ms)
+
+                    extra_hint = modes[active_mode].update_and_draw(frame, hands, dt, debug_mode)
+                    if debug_mode and active_mode not in (5, 6, 10):
+                        draw_xray_panel(frame, hands)
 
             # HUD globale
             draw_top_bar(frame, active_mode, fps_smooth, sound.muted, debug_mode)
@@ -272,7 +290,8 @@ def main() -> int:
             screen.blit(surf, (0, 0))
             pygame.display.flip()
     finally:
-        cap.release()
+        if cap is not None:
+            cap.release()
         tracker.close()
         for m in modes.values():
             if hasattr(m, "close"):

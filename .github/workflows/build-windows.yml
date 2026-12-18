@@ -103,8 +103,6 @@ jobs:
           if ($LASTEXITCODE -eq 0) { $exists = $true }
 
           if ($exists) {
-            gh release upload $tag "Galilei_Di_Palo_AI_Lab_Windows.zip" --clobber
-            gh release edit $tag --title "$title" --notes "$notes" --latest
-          } else {
-            gh release create $tag "Galilei_Di_Palo_AI_Lab_Windows.zip" --title "$title" --notes "$notes" --latest
+            gh release delete $tag --yes --cleanup-tag
           }
+          gh release create $tag "Galilei_Di_Palo_AI_Lab_Windows.zip" --title "$title" --notes "$notes" --latest
